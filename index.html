@@ -1,0 +1,1645 @@
+```html
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SCP-XXXX "KRILLION" // Terminale di Contenimento</title>
+    <style>
+        /* ==========================================================================
+           STILI BASE E ATMOSFERA TERMINALE SCP (CRT, SCANLINES, MONOSPACE)
+           ========================================================================== */
+        :root {
+            --bg-dark: #070908;
+            --terminal-bg: #0c100e;
+            --phosphor-green: #33ff66;
+            --phosphor-dim: #197a32;
+            --amber-warn: #ffb000;
+            --keter-red: #ff2a2a;
+            --apollyon-purple: #d946ef;
+            --text-main: #d4e8d9;
+            --border-color: #26422e;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Effetto Scanlines & Vignettatura CRT */
+        .crt-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%, 
+                rgba(0, 0, 0, 0.35) 50%
+            ), linear-gradient(
+                90deg,
+                rgba(255, 0, 0, 0.03),
+                rgba(0, 255, 0, 0.01),
+                rgba(0, 0, 255, 0.03)
+            );
+            background-size: 100% 3px, 6px 100%;
+            box-shadow: inset 0 0 80px rgba(0, 0, 0, 0.85);
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        /* Contenitore Principale Terminale */
+        #terminal-wrapper {
+            width: 96%;
+            max-width: 960px;
+            background-color: var(--terminal-bg);
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            box-shadow: 0 0 25px rgba(51, 255, 102, 0.12), inset 0 0 15px rgba(0, 0, 0, 0.9);
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            position: relative;
+            z-index: 10;
+        }
+
+        /* Intestazione Terminale */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px dashed var(--phosphor-dim);
+            padding-bottom: 8px;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .scp-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .scp-title h1 {
+            font-size: clamp(1rem, 2.5vw, 1.35rem);
+            color: var(--phosphor-green);
+            text-shadow: 0 0 8px rgba(51, 255, 102, 0.5);
+            letter-spacing: 1px;
+        }
+
+        .scp-title p {
+            font-size: 0.75rem;
+            color: #88a890;
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 8px;
+        }
+
+        /* Pulsanti Stile Terminale */
+        .btn-scp {
+            background: #111a14;
+            color: var(--phosphor-green);
+            border: 1px solid var(--phosphor-green);
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: all 0.15s ease;
+            box-shadow: 0 0 6px rgba(51, 255, 102, 0.15);
+        }
+
+        .btn-scp:hover {
+            background: var(--phosphor-green);
+            color: #050806;
+            box-shadow: 0 0 12px rgba(51, 255, 102, 0.6);
+        }
+
+        .btn-scp:active {
+            transform: scale(0.96);
+        }
+
+        .btn-danger {
+            border-color: var(--keter-red);
+            color: var(--keter-red);
+            box-shadow: 0 0 6px rgba(255, 42, 42, 0.2);
+        }
+
+        .btn-danger:hover {
+            background: var(--keter-red);
+            color: #fff;
+            box-shadow: 0 0 14px rgba(255, 42, 42, 0.7);
+        }
+
+        /* Barra HUD Statistiche */
+        #hud-bar {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 8px;
+            background: #080b09;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 8px 12px;
+            font-size: 0.85rem;
+        }
+
+        .hud-item {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .hud-label {
+            font-size: 0.7rem;
+            color: #7b9682;
+            text-transform: uppercase;
+        }
+
+        .hud-value {
+            font-weight: bold;
+            font-size: 1rem;
+            color: var(--phosphor-green);
+        }
+
+        /* Barra Stabilità Contenimento / Sanità */
+        .stability-track {
+            width: 100%;
+            height: 12px;
+            background: #1a241d;
+            border: 1px solid #35523d;
+            border-radius: 3px;
+            overflow: hidden;
+            margin-top: 2px;
+        }
+
+        #stability-fill {
+            height: 100%;
+            width: 100%;
+            background: var(--phosphor-green);
+            transition: width 0.15s ease, background-color 0.3s ease;
+        }
+
+        /* Badge Livello Minaccia */
+        .threat-SAFE { color: var(--phosphor-green); }
+        .threat-EUCLID { color: var(--amber-warn); text-shadow: 0 0 6px rgba(255, 176, 0, 0.5); }
+        .threat-KETER { color: var(--keter-red); text-shadow: 0 0 8px rgba(255, 42, 42, 0.7); animation: pulseAlert 1s infinite; }
+        .threat-APOLLYON { color: var(--apollyon-purple); text-shadow: 0 0 10px rgba(217, 70, 239, 0.8); animation: pulseAlert 0.5s infinite; }
+
+        @keyframes pulseAlert {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.55; }
+        }
+
+        /* Area Gioco Canvas */
+        #canvas-container {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            max-height: 62vh;
+            background: #050706;
+            border: 2px solid #1e3625;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Schermate Sovrapposte (Dossier Iniziale, Pausa, Game Over) */
+        .overlay-screen {
+            position: absolute;
+            inset: 0;
+            background: rgba(6, 9, 7, 0.94);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 18px;
+            overflow-y: auto;
+            z-index: 20;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .dossier-box {
+            border: 1px solid var(--border-color);
+            background: rgba(13, 19, 15, 0.9);
+            padding: 14px;
+            border-radius: 6px;
+            font-size: clamp(0.78rem, 1.8vw, 0.9rem);
+            line-height: 1.45;
+            max-width: 780px;
+            margin: 0 auto;
+        }
+
+        .dossier-header {
+            border-bottom: 1px solid var(--keter-red);
+            padding-bottom: 6px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .redacted {
+            background-color: #d4e8d9;
+            color: #d4e8d9;
+            padding: 0 4px;
+            border-radius: 2px;
+            cursor: help;
+        }
+
+        .redacted:hover {
+            background-color: #222;
+            color: var(--keter-red);
+        }
+
+        .legend-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 8px;
+            margin-top: 12px;
+            padding-top: 10px;
+            border-top: 1px dashed var(--border-color);
+            font-size: 0.78rem;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+            flex-shrink: 0;
+        }
+
+        /* Controlli Touch su Schermo per Mobile / Tablet */
+        #touch-controls {
+            display: none;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 4px;
+            gap: 10px;
+        }
+
+        @media (max-width: 820px), (pointer: coarse) {
+            #touch-controls {
+                display: flex;
+            }
+            #canvas-container {
+                aspect-ratio: 4 / 3;
+                max-height: 52vh;
+            }
+        }
+
+        .touch-pad {
+            display: flex;
+            gap: 10px;
+        }
+
+        .touch-btn {
+            width: 58px;
+            height: 54px;
+            background: #101913;
+            border: 2px solid var(--phosphor-green);
+            color: var(--phosphor-green);
+            border-radius: 10px;
+            font-size: 1.4rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: manipulation;
+            box-shadow: 0 4px 0 #143d1f;
+        }
+
+        .touch-btn:active, .touch-btn.active {
+            background: var(--phosphor-green);
+            color: #050806;
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #143d1f;
+        }
+
+        .touch-btn-jump {
+            width: 84px;
+            border-color: var(--amber-warn);
+            color: var(--amber-warn);
+            box-shadow: 0 4px 0 #593e00;
+            font-size: 0.9rem;
+        }
+
+        .touch-btn-jump:active, .touch-btn-jump.active {
+            background: var(--amber-warn);
+            color: #050806;
+            box-shadow: 0 1px 0 #593e00;
+        }
+
+        /* Toast Notifiche Terminale */
+        #terminal-toast {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(10, 16, 12, 0.92);
+            border: 1px solid var(--amber-warn);
+            color: var(--amber-warn);
+            padding: 5px 14px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.25s ease;
+            z-index: 15;
+            white-space: nowrap;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Effetto CRT globale -->
+    <div class="crt-overlay"></div>
+
+    <div id="terminal-wrapper">
+        <!-- HEADER TERMINALE SCP -->
+        <header>
+            <div class="scp-brand">
+                <!-- Logo SCP SVG Minimalista -->
+                <svg width="38" height="38" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="50" cy="50" r="42" stroke="#33ff66" stroke-width="5" stroke-dasharray="60 15"/>
+                    <circle cx="50" cy="50" r="28" stroke="#33ff66" stroke-width="4"/>
+                    <path d="M50 8 L50 26 M86 71 L70 62 M14 71 L30 62" stroke="#33ff66" stroke-width="5" stroke-linecap="round"/>
+                    <polygon points="50,34 64,58 36,58" stroke="#ffb000" stroke-width="3" fill="none"/>
+                </svg>
+                <div class="scp-title">
+                    <h1>SCP-XXXX // PROGETTO "KRILLION"</h1>
+                    <p>SITO-19 • SETTORE CONTENIMENTO MEMETICO • LIVELLO ACCESSO 4</p>
+                </div>
+            </div>
+            <div class="header-controls">
+                <button id="btn-dossier" class="btn-scp" title="Consulta Dossier SCP">DOSSIER</button>
+                <button id="btn-pause" class="btn-scp" title="Pausa Simulazione">PAUSA</button>
+                <button id="btn-mute" class="btn-scp" title="Attiva/Disattiva Audio">AUDIO: ON</button>
+            </div>
+        </header>
+
+        <!-- BARRA STATISTICHE HUD -->
+        <div id="hud-bar">
+            <div class="hud-item">
+                <span class="hud-label">CAMPIONI / PUNTEGGIO</span>
+                <span id="hud-score" class="hud-value">000000</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">RECORD SITO-19</span>
+                <span id="hud-highscore" class="hud-value" style="color: var(--amber-warn);">000000</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">CLASSE MINACCIA</span>
+                <span id="hud-threat" class="hud-value threat-SAFE">SAFE</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">STABILITÀ CONTENIMENTO</span>
+                <div class="stability-track">
+                    <div id="stability-fill"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- AREA CANVAS DI GIOCO -->
+        <div id="canvas-container">
+            <div id="terminal-toast">ALLARME BRECCIA RILEVATO</div>
+            <canvas id="gameCanvas"></canvas>
+
+            <!-- SCHERMATA INIZIALE / DOSSIER SCP -->
+            <div id="screen-start" class="overlay-screen">
+                <div class="dossier-box">
+                    <div class="dossier-header">
+                        <strong style="color: var(--keter-red);">OGGETTO #: SCP-XXXX ("KRILLION")</strong>
+                        <strong style="color: var(--amber-warn);">CLASSE: KETER</strong>
+                    </div>
+                    <p style="margin-bottom: 8px;">
+                        <strong>Procedure Speciali di Contenimento:</strong> SCP-XXXX è custodito in una camera schermata del Sito-19. Un soggetto di Classe-D (attualmente <strong>D-9341</strong>) deve eseguire continuamente la simulazione terminale per raccogliere i reagenti amnestici instabili prima che la risonanza memetica inneschi una breccia di classe XK.
+                    </p>
+                    <p style="margin-bottom: 8px;">
+                        <strong>Descrizione:</strong> SCP-XXXX è un terminale arcade anomalo recuperato nel <span class="redacted" title="2008">2008</span> presso una bottiglieria nel quartiere <strong>Garbatella, Roma</strong>. Chiunque interagisca con il programma viene proiettato psichicamente nell'interfaccia e costretto a raccogliere compulsivamente fiale luminescenti evitando sistemi di sicurezza e entità ostili. Ogni esitazione provoca il collasso della stabilità del contenimento.
+                    </p>
+                    <div class="legend-grid">
+                        <div class="legend-item">
+                            <span class="dot" style="background: #33ff66; box-shadow: 0 0 6px #33ff66;"></span>
+                            <span><strong>Fiala Amnestica:</strong> +100 pt e +8% Stabilità</span>
+                        </div>
+                        <div class="legend-item">
+                            <span class="dot" style="background: #ff2a2a; box-shadow: 0 0 6px #ff2a2a;"></span>
+                            <span><strong>SCP-500 (Panacea):</strong> +35% Stabilità</span>
+                        </div>
+                        <div class="legend-item">
+                            <span class="dot" style="background: #38bdf8; box-shadow: 0 0 6px #38bdf8;"></span>
+                            <span><strong>Occultamento Memetico:</strong> Invisibilità (6s)</span>
+                        </div>
+                        <div class="legend-item">
+                            <span class="dot" style="background: #ffb000;"></span>
+                            <span><strong>Droni MTF / Laser / Ombra Keter:</strong> Evitare!</span>
+                        </div>
+                    </div>
+                    <p style="margin-top: 10px; font-size: 0.78rem; color: #88a890;">
+                        <strong>COMANDI:</strong> Frecce Direzionali o [A/D] per muoverti • [W / SPAZIO / SU] per saltare (Doppio salto attivo) • [S / GIÙ] per scendere dalle passerelle.
+                    </p>
+                </div>
+                <div style="text-align: center; margin-top: 12px;">
+                    <button id="btn-start-game" class="btn-scp" style="font-size: 1rem; padding: 10px 26px;">
+                        ► AVVIA PROTOCOLLO DI CONTENIMENTO
+                    </button>
+                </div>
+            </div>
+
+            <!-- SCHERMATA PAUSA -->
+            <div id="screen-pause" class="overlay-screen hidden" style="justify-content: center; align-items: center; text-align: center;">
+                <div class="dossier-box" style="max-width: 440px;">
+                    <h2 style="color: var(--amber-warn); margin-bottom: 10px;">[ SIMULAZIONE SOSPESA ]</h2>
+                    <p style="margin-bottom: 16px; color: #9db8a4;">
+                        Attenzione Soggetto D-9341: la sospensione prolungata del terminale SCP-XXXX può causare allucinazioni uditive di provenienza romana.
+                    </p>
+                    <div style="display: flex; gap: 10px; justify-content: center;">
+                        <button id="btn-resume" class="btn-scp">RIPRENDI</button>
+                        <button id="btn-restart-pause" class="btn-scp btn-danger">RIAVVIA TEST</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SCHERMATA GAME OVER / RAPPORTO POST-INCIDENTE -->
+            <div id="screen-gameover" class="overlay-screen hidden" style="justify-content: center; align-items: center;">
+                <div class="dossier-box" style="max-width: 540px; border-color: var(--keter-red);">
+                    <div class="dossier-header">
+                        <strong style="color: var(--keter-red);">RAPPORTO INCIDENTE // BRECCIA CRITICA</strong>
+                        <span style="color: var(--amber-warn);">ESITO: TERMINATO</span>
+                    </div>
+                    <p id="gameover-reason" style="margin-bottom: 12px; color: #ffb3b3;">
+                        La stabilità del contenimento ha raggiunto lo 0%. Il Soggetto D-9341 è stato <span class="redacted">[DATI CANCELLATI]</span>.
+                    </p>
+                    <div style="background: #070a08; padding: 10px; border-radius: 4px; margin-bottom: 14px; border: 1px solid #26422e;">
+                        <p><strong>Campioni Stabilizzati:</strong> <span id="final-samples" style="color: var(--phosphor-green);">0</span></p>
+                        <p><strong>Punteggio Finale:</strong> <span id="final-score" style="color: var(--phosphor-green);">0</span></p>
+                        <p><strong>Livello Minaccia Raggiunto:</strong> <span id="final-threat" style="color: var(--amber-warn);">SAFE</span></p>
+                        <p id="new-record-badge" class="hidden" style="color: var(--amber-warn); margin-top: 6px; font-weight: bold;">
+                            ★ NUOVO RECORD REGISTRATO NEGLI ARCHIVI DEL SITO-19 ★
+                        </p>
+                    </div>
+                    <div style="text-align: center;">
+                        <button id="btn-restart" class="btn-scp btn-danger" style="font-size: 0.95rem; padding: 10px 22px;">
+                            ↻ ASSEGNA NUOVO CLASSE-D (RIAVVIA)
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CONTROLLI TOUCH PER DISPOSITIVI MOBILI -->
+        <div id="touch-controls">
+            <div class="touch-pad">
+                <button id="touch-left" class="touch-btn" aria-label="Sinistra">◀</button>
+                <button id="touch-right" class="touch-btn" aria-label="Destra">▶</button>
+                <button id="touch-down" class="touch-btn" aria-label="Scendi">▼</button>
+            </div>
+            <button id="touch-jump" class="touch-btn touch-btn-jump" aria-label="Salta">SALTA</button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ==========================================================================
+         * MOTORE AUDIO PROCEDURALE SCP (WEB AUDIO API)
+         * Genera effetti industriali, bip di raccolta, allarmi di breccia e ronzio.
+         * ==========================================================================
+         */
+        class ScpAudioEngine {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+                this.droneOsc = null;
+                this.droneGain = null;
+                this.initialized = false;
+            }
+
+            init() {
+                if (this.initialized) return;
+                try {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioContext();
+                    this.initialized = true;
+                    this.startAmbientDrone();
+                } catch (e) {
+                    console.warn("Web Audio API non supportata:", e);
+                }
+            }
+
+            toggleMute() {
+                this.muted = !this.muted;
+                if (this.droneGain && this.ctx) {
+                    this.droneGain.gain.setTargetAtTime(this.muted ? 0 : 0.035, this.ctx.currentTime, 0.1);
+                }
+                return this.muted;
+            }
+
+            startAmbientDrone() {
+                if (!this.ctx) return;
+                // Ronzio elettrico di fondo tipico delle camere di contenimento
+                this.droneOsc = this.ctx.createOscillator();
+                this.droneGain = this.ctx.createGain();
+                const filter = this.ctx.createBiquadFilter();
+
+                this.droneOsc.type = 'sawtooth';
+                this.droneOsc.frequency.value = 55; // La1 basso industriale
+                filter.type = 'lowpass';
+                filter.frequency.value = 140;
+
+                this.droneGain.gain.value = this.muted ? 0 : 0.035;
+
+                this.droneOsc.connect(filter);
+                filter.connect(this.droneGain);
+                this.droneGain.connect(this.ctx.destination);
+                this.droneOsc.start();
+            }
+
+            playCollect(isPowerup = false) {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+
+                osc.type = isPowerup ? 'triangle' : 'sine';
+                if (isPowerup) {
+                    osc.frequency.setValueAtTime(520, now);
+                    osc.frequency.exponentialRampToValueAtTime(1040, now + 0.18);
+                } else {
+                    osc.frequency.setValueAtTime(660, now);
+                    osc.frequency.exponentialRampToValueAtTime(980, now + 0.09);
+                }
+
+                gain.gain.setValueAtTime(0.12, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + (isPowerup ? 0.22 : 0.11));
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + (isPowerup ? 0.23 : 0.12));
+            }
+
+            playJump() {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(180, now);
+                osc.frequency.exponentialRampToValueAtTime(360, now + 0.09);
+
+                gain.gain.setValueAtTime(0.05, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.11);
+            }
+
+            playDamage() {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(150, now);
+                osc.frequency.linearRampToValueAtTime(55, now + 0.28);
+
+                gain.gain.setValueAtTime(0.18, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.31);
+            }
+
+            playBreachAlarm() {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                for (let i = 0; i < 2; i++) {
+                    const start = now + i * 0.25;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(440, start);
+                    osc.frequency.linearRampToValueAtTime(220, start + 0.2);
+
+                    gain.gain.setValueAtTime(0.11, start);
+                    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.22);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(start);
+                    osc.stop(start + 0.23);
+                }
+            }
+        }
+
+        /**
+         * ==========================================================================
+         * MOTORE PRINCIPALE DI GIOCO: KRILLION // PROTOCOLLO SCP-XXXX
+         * ==========================================================================
+         */
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const audio = new ScpAudioEngine();
+
+        // Dimensioni logiche interne (scalate automaticamente su qualsiasi schermo)
+        const LOGICAL_WIDTH = 900;
+        const LOGICAL_HEIGHT = 506;
+
+        // Stato globale del gioco
+        const gameState = {
+            mode: 'START', // START, PLAYING, PAUSED, GAMEOVER
+            score: 0,
+            highScore: parseInt(localStorage.getItem('scp_krillion_highscore') || '0', 10),
+            samplesCollected: 0,
+            stability: 100, // 0 - 100%
+            threatLevel: 'SAFE', // SAFE, EUCLID, KETER, APOLLYON
+            threatMultiplier: 1.0,
+            lastTime: 0,
+            screenShake: 0,
+            glitchTimer: 0,
+            toastTimeout: null,
+            gameOverReason: ''
+        };
+
+        // Input tastiera & touch
+        const keys = {
+            left: false,
+            right: false,
+            up: false,
+            down: false
+        };
+
+        // Entità Giocatore: Soggetto D-9341 ("Krillion")
+        const player = {
+            x: 435,
+            y: 380,
+            w: 28,
+            h: 42,
+            vx: 0,
+            vy: 0,
+            speed: 310,
+            jumpForce: -560,
+            gravity: 1380,
+            grounded: false,
+            jumpsLeft: 2,
+            facing: 1, // 1 = destra, -1 = sinistra
+            dropThroughTimer: 0,
+            invulnTimer: 0,
+            cloakTimer: 0, // Powerup Occultamento Memetico
+            animFrame: 0
+        };
+
+        // Piattaforme della Camera di Contenimento del Sito-19
+        const platforms = [
+            // Pavimento principale camera
+            { x: 0, y: 465, w: 900, h: 41, oneWay: false },
+            // Livello inferiore (passerelle laterali)
+            { x: 45, y: 365, w: 230, h: 14, oneWay: true },
+            { x: 625, y: 365, w: 230, h: 14, oneWay: true },
+            // Passerella centrale intermedia
+            { x: 315, y: 295, w: 270, h: 14, oneWay: true },
+            // Livello superiore
+            { x: 75, y: 205, w: 210, h: 14, oneWay: true },
+            { x: 615, y: 205, w: 210, h: 14, oneWay: true },
+            // Piattaforma alta centrale (Nucleo Anomalo)
+            { x: 355, y: 125, w: 190, h: 14, oneWay: true }
+        ];
+
+        // Liste dinamiche di oggetti, nemici, laser e particelle
+        let collectibles = [];
+        let drones = [];
+        let shadowEntity = null; // Anomalia Keter che si attiva da EUCLID in poi
+        let lasers = [];
+        let particles = [];
+        let floatingTexts = [];
+
+        // Timer di generazione
+        let spawnTimer = 0;
+        let powerupTimer = 0;
+        let laserTimer = 0;
+
+        /**
+         * Ridimensionamento responsive del Canvas
+         */
+        function resizeCanvas() {
+            const container = document.getElementById('canvas-container');
+            const rect = container.getBoundingClientRect();
+            canvas.width = rect.width;
+            canvas.height = rect.height;
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        /**
+         * Mostra messaggi di avviso sul terminale
+         */
+        function showToast(msg, color = 'var(--amber-warn)') {
+            const toast = document.getElementById('terminal-toast');
+            toast.textContent = msg;
+            toast.style.borderColor = color;
+            toast.style.color = color;
+            toast.style.opacity = '1';
+            clearTimeout(gameState.toastTimeout);
+            gameState.toastTimeout = setTimeout(() => {
+                toast.style.opacity = '0';
+            }, 2400);
+        }
+
+        /**
+         * Aggiorna l'interfaccia HUD
+         */
+        function updateHUD() {
+            document.getElementById('hud-score').textContent = String(Math.floor(gameState.score)).padStart(6, '0');
+            document.getElementById('hud-highscore').textContent = String(gameState.highScore).padStart(6, '0');
+
+            const threatEl = document.getElementById('hud-threat');
+            threatEl.textContent = gameState.threatLevel;
+            threatEl.className = 'hud-value threat-' + gameState.threatLevel;
+
+            const fillEl = document.getElementById('stability-fill');
+            const clamped = Math.max(0, Math.min(100, gameState.stability));
+            fillEl.style.width = clamped + '%';
+
+            if (clamped > 55) {
+                fillEl.style.backgroundColor = 'var(--phosphor-green)';
+            } else if (clamped > 25) {
+                fillEl.style.backgroundColor = 'var(--amber-warn)';
+            } else {
+                fillEl.style.backgroundColor = 'var(--keter-red)';
+            }
+        }
+
+        /**
+         * Inizializza o riavvia una nuova partita
+         */
+        function resetGame() {
+            audio.init();
+            gameState.mode = 'PLAYING';
+            gameState.score = 0;
+            gameState.samplesCollected = 0;
+            gameState.stability = 100;
+            gameState.threatLevel = 'SAFE';
+            gameState.threatMultiplier = 1.0;
+            gameState.screenShake = 0;
+            gameState.glitchTimer = 0;
+
+            player.x = LOGICAL_WIDTH / 2 - player.w / 2;
+            player.y = 400;
+            player.vx = 0;
+            player.vy = 0;
+            player.grounded = false;
+            player.jumpsLeft = 2;
+            player.invulnTimer = 1.5;
+            player.cloakTimer = 0;
+
+            collectibles = [];
+            particles = [];
+            floatingTexts = [];
+            lasers = [];
+
+            // Droni MTF iniziali sulle passerelle
+            drones = [
+                { x: 100, y: 343, w: 30, h: 18, minX: 45, maxX: 245, vx: 115, dir: 1 },
+                { x: 700, y: 183, w: 30, h: 18, minX: 615, maxX: 795, vx: 130, dir: -1 }
+            ];
+
+            // Entità Ombra Keter (dorme finché non si raggiunge EUCLID)
+            shadowEntity = {
+                active: false,
+                x: 450,
+                y: 80,
+                r: 18,
+                speed: 95,
+                pulse: 0
+            };
+
+            // Genera subito 4 fiale amnestiche
+            for (let i = 0; i < 4; i++) {
+                spawnSample('AMNESTIC');
+            }
+
+            spawnTimer = 1.2;
+            powerupTimer = 9.0;
+            laserTimer = 5.0;
+
+            document.getElementById('screen-start').classList.add('hidden');
+            document.getElementById('screen-pause').classList.add('hidden');
+            document.getElementById('screen-gameover').classList.add('hidden');
+            updateHUD();
+        }
+
+        /**
+         * Genera una fiala di amnestico o un power-up SCP sopra una piattaforma
+         */
+        function spawnSample(type = 'AMNESTIC') {
+            if (collectibles.length >= 9) return;
+            const plat = platforms[Math.floor(Math.random() * platforms.length)];
+            const margin = 28;
+            const x = plat.x + margin + Math.random() * Math.max(10, plat.w - margin * 2);
+            const y = plat.y - 26;
+
+            collectibles.push({
+                x,
+                y,
+                w: 16,
+                h: 22,
+                type, // 'AMNESTIC', 'SCP500', 'CLOAK'
+                bobOffset: Math.random() * Math.PI * 2,
+                life: type === 'AMNESTIC' ? 14 : 11
+            });
+        }
+
+        /**
+         * Genera un raggio laser di sicurezza temporaneo
+         */
+        function spawnLaser() {
+            const isHorizontal = Math.random() > 0.45;
+            if (isHorizontal) {
+                const yOptions = [165, 250, 330, 425];
+                const y = yOptions[Math.floor(Math.random() * yOptions.length)];
+                lasers.push({
+                    x1: 0, y1: y, x2: LOGICAL_WIDTH, y2: y,
+                    warnTimer: 1.35,
+                    activeTimer: 0.9
+                });
+            } else {
+                const x = 140 + Math.random() * (LOGICAL_WIDTH - 280);
+                lasers.push({
+                    x1: x, y1: 0, x2: x, y2: 465,
+                    warnTimer: 1.35,
+                    activeTimer: 0.9
+                });
+            }
+        }
+
+        /**
+         * Crea esplosione di particelle retro
+         */
+        function createParticles(x, y, color, count = 12) {
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 50 + Math.random() * 160;
+                particles.push({
+                    x, y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    life: 0.35 + Math.random() * 0.3,
+                    maxLife: 0.65,
+                    color,
+                    size: 2 + Math.random() * 3
+                });
+            }
+        }
+
+        /**
+         * Crea testo fluttuante (+100, SCP-500, ecc.)
+         */
+        function createFloatingText(x, y, text, color) {
+            floatingTexts.push({
+                x, y, text, color,
+                life: 0.95
+            });
+        }
+
+        /**
+         * Gestione salto del giocatore
+         */
+        function triggerJump() {
+            if (gameState.mode !== 'PLAYING') return;
+            if (player.jumpsLeft > 0) {
+                player.vy = player.jumpForce;
+                player.grounded = false;
+                player.jumpsLeft--;
+                audio.playJump();
+                createParticles(player.x + player.w / 2, player.y + player.h, '#33ff66', 6);
+            }
+        }
+
+        /**
+         * Infligge danno al giocatore / stabilità
+         */
+        function damagePlayer(amount, reasonText) {
+            if (player.invulnTimer > 0 || player.cloakTimer > 0) return;
+
+            gameState.stability -= amount;
+            player.invulnTimer = 1.25;
+            gameState.screenShake = 0.28;
+            gameState.glitchTimer = 0.22;
+            audio.playDamage();
+            createParticles(player.x + player.w / 2, player.y + player.h / 2, '#ff2a2a', 18);
+            createFloatingText(player.x, player.y - 10, `-${amount}% STABILITÀ`, '#ff2a2a');
+
+            if (gameState.stability <= 0) {
+                triggerGameOver(reasonText);
+            }
+        }
+
+        /**
+         * Termina la partita e mostra il rapporto post-incidente
+         */
+        function triggerGameOver(reason) {
+            gameState.mode = 'GAMEOVER';
+            gameState.stability = 0;
+            updateHUD();
+            audio.playBreachAlarm();
+
+            const finalScore = Math.floor(gameState.score);
+            const isNewRecord = finalScore > gameState.highScore;
+            if (isNewRecord) {
+                gameState.highScore = finalScore;
+                localStorage.setItem('scp_krillion_highscore', String(finalScore));
+                updateHUD();
+            }
+
+            document.getElementById('gameover-reason').innerHTML = reason;
+            document.getElementById('final-samples').textContent = gameState.samplesCollected;
+            document.getElementById('final-score').textContent = finalScore;
+            document.getElementById('final-threat').textContent = gameState.threatLevel;
+
+            const badge = document.getElementById('new-record-badge');
+            if (isNewRecord && finalScore > 0) {
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+
+            document.getElementById('screen-gameover').classList.remove('hidden');
+        }
+
+        /**
+         * Aggiorna il livello di allarme in base al punteggio
+         */
+        function checkThreatProgression() {
+            let newThreat = 'SAFE';
+            let mult = 1.0;
+
+            if (gameState.score >= 4500) {
+                newThreat = 'APOLLYON';
+                mult = 1.75;
+            } else if (gameState.score >= 2200) {
+                newThreat = 'KETER';
+                mult = 1.45;
+            } else if (gameState.score >= 800) {
+                newThreat = 'EUCLID';
+                mult = 1.2;
+            }
+
+            if (newThreat !== gameState.threatLevel) {
+                gameState.threatLevel = newThreat;
+                gameState.threatMultiplier = mult;
+                gameState.glitchTimer = 0.35;
+                audio.playBreachAlarm();
+                showToast(`ALLARME: CLASSE MINACCIA ELEVATA A ${newThreat}!`, '#ff2a2a');
+
+                if (newThreat === 'EUCLID' && !shadowEntity.active) {
+                    shadowEntity.active = true;
+                    showToast('ATTENZIONE: ENTITÀ ANOMALA RILEVATA NELLA CAMERA!', '#ffb000');
+                }
+                if (newThreat === 'KETER') {
+                    // Aggiunge un terzo drone MTF veloce
+                    drones.push({ x: 350, y: 273, w: 30, h: 18, minX: 315, maxX: 555, vx: 165, dir: 1 });
+                }
+            }
+        }
+
+        /**
+         * ==========================================================================
+         * LOGICA DI AGGIORNAMENTO FISICA & ENTITÀ (UPDATE)
+         * ==========================================================================
+         */
+        function update(dt) {
+            if (gameState.mode !== 'PLAYING') return;
+
+            // Decadimento naturale della stabilità del contenimento (spinge a raccogliere fiale)
+            const decayRate = 2.6 * gameState.threatMultiplier;
+            gameState.stability -= decayRate * dt;
+            if (gameState.stability <= 0) {
+                triggerGameOver("Esaurimento della stabilità memetica. L'anomalia <strong>SCP-XXXX</strong> ha assimilato la coscienza di D-9341.");
+                return;
+            }
+
+            // Timer vari
+            if (player.invulnTimer > 0) player.invulnTimer -= dt;
+            if (player.cloakTimer > 0) player.cloakTimer -= dt;
+            if (player.dropThroughTimer > 0) player.dropThroughTimer -= dt;
+            if (gameState.screenShake > 0) gameState.screenShake -= dt;
+            if (gameState.glitchTimer > 0) gameState.glitchTimer -= dt;
+
+            // Movimento orizzontale giocatore
+            player.vx = 0;
+            if (keys.left) {
+                player.vx = -player.speed;
+                player.facing = -1;
+            }
+            if (keys.right) {
+                player.vx = player.speed;
+                player.facing = 1;
+            }
+            if (keys.down && player.grounded && player.y + player.h < 460) {
+                player.dropThroughTimer = 0.22;
+                player.grounded = false;
+            }
+
+            if (Math.abs(player.vx) > 0) {
+                player.animFrame += dt * 12;
+            } else {
+                player.animFrame = 0;
+            }
+
+            // Applica velocità e gravità
+            const prevBottom = player.y + player.h;
+            player.x += player.vx * dt;
+            player.vy += player.gravity * dt;
+            player.y += player.vy * dt;
+
+            // Bordi laterali camera (effetto wrap-around stile arcade Krillion!)
+            if (player.x + player.w < 0) {
+                player.x = LOGICAL_WIDTH;
+            } else if (player.x > LOGICAL_WIDTH) {
+                player.x = -player.w;
+            }
+
+            // Collisioni con le piattaforme
+            player.grounded = false;
+            if (player.vy >= 0) {
+                for (const plat of platforms) {
+                    if (plat.oneWay && player.dropThroughTimer > 0) continue;
+                    const withinX = player.x + player.w - 4 > plat.x && player.x + 4 < plat.x + plat.w;
+                    if (withinX && prevBottom <= plat.y + 8 && player.y + player.h >= plat.y) {
+                        player.y = plat.y - player.h;
+                        player.vy = 0;
+                        player.grounded = true;
+                        player.jumpsLeft = 2;
+                        break;
+                    }
+                }
+            }
+
+            // Generazione periodica fiale amnestiche e power-up
+            spawnTimer -= dt;
+            if (spawnTimer <= 0) {
+                spawnSample('AMNESTIC');
+                spawnTimer = Math.max(0.75, 1.85 / gameState.threatMultiplier);
+            }
+
+            powerupTimer -= dt;
+            if (powerupTimer <= 0) {
+                const pType = Math.random() > 0.45 ? 'SCP500' : 'CLOAK';
+                spawnSample(pType);
+                powerupTimer = 11 + Math.random() * 5;
+            }
+
+            // Generazione laser da EUCLID in poi
+            if (gameState.threatLevel !== 'SAFE') {
+                laserTimer -= dt;
+                if (laserTimer <= 0) {
+                    spawnLaser();
+                    laserTimer = Math.max(2.6, 5.5 / gameState.threatMultiplier);
+                }
+            }
+
+            // Aggiornamento Fiale / Oggetti raccolti
+            for (let i = collectibles.length - 1; i >= 0; i--) {
+                const c = collectibles[i];
+                c.bobOffset += dt * 5;
+                c.life -= dt;
+                if (c.life <= 0) {
+                    collectibles.splice(i, 1);
+                    continue;
+                }
+
+                // Controllo collisione con giocatore
+                if (
+                    player.x < c.x + c.w &&
+                    player.x + player.w > c.x &&
+                    player.y < c.y + c.h &&
+                    player.y + player.h > c.y
+                ) {
+                    if (c.type === 'AMNESTIC') {
+                        const pts = Math.round(100 * gameState.threatMultiplier);
+                        gameState.score += pts;
+                        gameState.samplesCollected++;
+                        gameState.stability = Math.min(100, gameState.stability + 8.5);
+                        audio.playCollect(false);
+                        createParticles(c.x + c.w / 2, c.y + c.h / 2, '#33ff66', 10);
+                        createFloatingText(c.x, c.y, `+${pts}`, '#33ff66');
+                    } else if (c.type === 'SCP500') {
+                        gameState.score += 250;
+                        gameState.stability = Math.min(100, gameState.stability + 35);
+                        audio.playCollect(true);
+                        createParticles(c.x + c.w / 2, c.y + c.h / 2, '#ff2a2a', 16);
+                        createFloatingText(c.x - 15, c.y, 'SCP-500: +35% STABILITÀ', '#ff5555');
+                        showToast('SCP-500 ASSUNTO: INTEGRITÀ NEURALE RIPRISTINATA', '#33ff66');
+                    } else if (c.type === 'CLOAK') {
+                        gameState.score += 200;
+                        player.cloakTimer = 6.5;
+                        audio.playCollect(true);
+                        createParticles(c.x + c.w / 2, c.y + c.h / 2, '#38bdf8', 16);
+                        createFloatingText(c.x - 20, c.y, 'OCCULTAMENTO MEMETICO (6.5s)', '#38bdf8');
+                        showToast('OCCULTAMENTO ATTIVO: SENSORI MTF ACCECATI', '#38bdf8');
+                    }
+
+                    collectibles.splice(i, 1);
+                    checkThreatProgression();
+                }
+            }
+
+            // Aggiornamento Droni MTF
+            for (const d of drones) {
+                d.x += d.vx * d.dir * gameState.threatMultiplier * dt;
+                if (d.x <= d.minX) {
+                    d.x = d.minX;
+                    d.dir = 1;
+                } else if (d.x + d.w >= d.maxX) {
+                    d.x = d.maxX - d.w;
+                    d.dir = -1;
+                }
+
+                // Collisione Drone -> Giocatore
+                if (
+                    player.x + 4 < d.x + d.w &&
+                    player.x + player.w - 4 > d.x &&
+                    player.y + 4 < d.y + d.h &&
+                    player.y + player.h - 4 > d.y
+                ) {
+                    damagePlayer(25, "Il Soggetto D-9341 è stato neutralizzato da un <strong>Drone di Sicurezza MTF Epsilon-11</strong>.");
+                }
+            }
+
+            // Aggiornamento Entità Ombra Keter (insegue lentamente il giocatore se non occultato)
+            if (shadowEntity && shadowEntity.active) {
+                shadowEntity.pulse += dt * 6;
+                if (player.cloakTimer <= 0) {
+                    const dx = (player.x + player.w / 2) - shadowEntity.x;
+                    const dy = (player.y + player.h / 2) - shadowEntity.y;
+                    const dist = Math.hypot(dx, dy) || 1;
+                    const spd = shadowEntity.speed * (gameState.threatLevel === 'APOLLYON' ? 1.35 : 1.0);
+                    shadowEntity.x += (dx / dist) * spd * dt;
+                    shadowEntity.y += (dy / dist) * spd * dt;
+
+                    if (dist < shadowEntity.r + 14) {
+                        damagePlayer(32, "Breccia di contenimento confermata: <strong>Entità Ostile SCP-XXXX-1</strong> ha consumato il soggetto.");
+                    }
+                }
+            }
+
+            // Aggiornamento Laser di Sicurezza
+            for (let i = lasers.length - 1; i >= 0; i--) {
+                const l = lasers[i];
+                if (l.warnTimer > 0) {
+                    l.warnTimer -= dt;
+                } else {
+                    l.activeTimer -= dt;
+                    // Verifica intersezione laser attivo con giocatore
+                    const hitX = player.x < Math.max(l.x1, l.x2) + 4 && player.x + player.w > Math.min(l.x1, l.x2) - 4;
+                    const hitY = player.y < Math.max(l.y1, l.y2) + 4 && player.y + player.h > Math.min(l.y1, l.y2) - 4;
+                    if (hitX && hitY) {
+                        damagePlayer(28, "Incenerimento accidentale tramite <strong>Griglia Laser di Contenimento</strong> del Sito-19.");
+                    }
+                    if (l.activeTimer <= 0) {
+                        lasers.splice(i, 1);
+                    }
+                }
+            }
+
+            // Aggiornamento Particelle
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.life -= dt;
+                if (p.life <= 0) particles.splice(i, 1);
+            }
+
+            // Aggiornamento Testi Fluttuanti
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                const ft = floatingTexts[i];
+                ft.y -= 35 * dt;
+                ft.life -= dt;
+                if (ft.life <= 0) floatingTexts.splice(i, 1);
+            }
+
+            updateHUD();
+        }
+
+        /**
+         * ==========================================================================
+         * RENDERING GRAFICO STILE TERMINALE CLASSIFICATO SCP
+         * ==========================================================================
+         */
+        function draw() {
+            ctx.save();
+            // Scala il contesto alle dimensioni logiche 900x506
+            const scaleX = canvas.width / LOGICAL_WIDTH;
+            const scaleY = canvas.height / LOGICAL_HEIGHT;
+            ctx.scale(scaleX, scaleY);
+
+            // Effetto scuotimento schermo su impatto
+            if (gameState.screenShake > 0) {
+                const mag = gameState.screenShake * 22;
+                ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+            }
+
+            // Sfondo camera di contenimento
+            ctx.fillStyle = '#060907';
+            ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+
+            // Griglia architettonica di sfondo del Sito-19
+            ctx.strokeStyle = 'rgba(38, 66, 46, 0.25)';
+            ctx.lineWidth = 1;
+            for (let gx = 0; gx < LOGICAL_WIDTH; gx += 45) {
+                ctx.beginPath();
+                ctx.moveTo(gx, 0);
+                ctx.lineTo(gx, LOGICAL_HEIGHT);
+                ctx.stroke();
+            }
+            for (let gy = 0; gy < LOGICAL_HEIGHT; gy += 45) {
+                ctx.beginPath();
+                ctx.moveTo(0, gy);
+                ctx.lineTo(LOGICAL_WIDTH, gy);
+                ctx.stroke();
+            }
+
+            // Filigrana centrale SCP nella camera
+            ctx.save();
+            ctx.translate(LOGICAL_WIDTH / 2, 240);
+            ctx.strokeStyle = 'rgba(51, 255, 102, 0.06)';
+            ctx.lineWidth = 6;
+            ctx.beginPath();
+            ctx.arc(0, 0, 110, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.font = 'bold 16px Courier New';
+            ctx.fillStyle = 'rgba(51, 255, 102, 0.09)';
+            ctx.textAlign = 'center';
+            ctx.fillText('CAMERA DI CONTENIMENTO 19-K', 0, 135);
+            ctx.restore();
+
+            // Disegno Piattaforme / Passerelle
+            for (const plat of platforms) {
+                ctx.fillStyle = plat.oneWay ? '#122117' : '#182b1e';
+                ctx.fillRect(plat.x, plat.y, plat.w, plat.h);
+
+                ctx.strokeStyle = '#33ff66';
+                ctx.lineWidth = 1.5;
+                ctx.strokeRect(plat.x, plat.y, plat.w, plat.h);
+
+                // Dettagli industriali sulle passerelle
+                ctx.fillStyle = 'rgba(51, 255, 102, 0.25)';
+                for (let bx = plat.x + 8; bx < plat.x + plat.w - 8; bx += 24) {
+                    ctx.fillRect(bx, plat.y + 4, 10, 3);
+                }
+            }
+
+            // Disegno Fiale Amnestiche e Power-Up
+            for (const c of collectibles) {
+                const bobY = c.y + Math.sin(c.bobOffset) * 4;
+                // Lampeggio se sta per scadere
+                if (c.life < 3 && Math.floor(c.life * 10) % 2 === 0) continue;
+
+                ctx.save();
+                if (c.type === 'AMNESTIC') {
+                    // Fiala / Bottiglia stile Krillion fosforescente
+                    ctx.shadowColor = '#33ff66';
+                    ctx.shadowBlur = 10;
+                    ctx.fillStyle = '#33ff66';
+                    ctx.fillRect(c.x + 2, bobY + 6, c.w - 4, c.h - 6);
+                    // Collo bottiglia
+                    ctx.fillStyle = '#a7f3d0';
+                    ctx.fillRect(c.x + 5, bobY, c.w - 10, 6);
+                } else if (c.type === 'SCP500') {
+                    // Capsula SCP-500 (Panacea rossa)
+                    ctx.shadowColor = '#ff2a2a';
+                    ctx.shadowBlur = 14;
+                    ctx.fillStyle = '#ff2a2a';
+                    ctx.beginPath();
+                    ctx.roundRect(c.x, bobY + 4, c.w + 2, 14, 7);
+                    ctx.fill();
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(c.x + 7, bobY + 7, 4, 8);
+                    ctx.fillRect(c.x + 5, bobY + 9, 8, 4);
+                } else if (c.type === 'CLOAK') {
+                    // Cristallo Occultamento Memetico (Azzurro)
+                    ctx.shadowColor = '#38bdf8';
+                    ctx.shadowBlur = 14;
+                    ctx.fillStyle = '#38bdf8';
+                    ctx.beginPath();
+                    ctx.moveTo(c.x + c.w / 2, bobY);
+                    ctx.lineTo(c.x + c.w, bobY + c.h / 2);
+                    ctx.lineTo(c.x + c.w / 2, bobY + c.h);
+                    ctx.lineTo(c.x, bobY + c.h / 2);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+                ctx.restore();
+            }
+
+            // Disegno Droni di Sicurezza MTF con cono sensore
+            for (const d of drones) {
+                ctx.save();
+                // Cono di scansione
+                const grad = ctx.createLinearGradient(d.x + d.w / 2, d.y + d.h / 2, d.x + d.w / 2 + d.dir * 85, d.y + d.h / 2);
+                grad.addColorStop(0, 'rgba(255, 176, 0, 0.35)');
+                grad.addColorStop(1, 'rgba(255, 176, 0, 0)');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.moveTo(d.x + d.w / 2, d.y + d.h / 2);
+                ctx.lineTo(d.x + d.w / 2 + d.dir * 85, d.y - 16);
+                ctx.lineTo(d.x + d.w / 2 + d.dir * 85, d.y + d.h + 16);
+                ctx.closePath();
+                ctx.fill();
+
+                // Corpo drone
+                ctx.fillStyle = '#1f2937';
+                ctx.strokeStyle = '#ffb000';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.roundRect(d.x, d.y, d.w, d.h, 5);
+                ctx.fill();
+                ctx.stroke();
+
+                // Occhio sensore rosso
+                ctx.fillStyle = '#ff2a2a';
+                ctx.beginPath();
+                ctx.arc(d.dir === 1 ? d.x + d.w - 6 : d.x + 6, d.y + d.h / 2, 3.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // Disegno Entità Ombra Keter
+            if (shadowEntity && shadowEntity.active) {
+                ctx.save();
+                const rad = shadowEntity.r + Math.sin(shadowEntity.pulse) * 3;
+                ctx.shadowColor = '#ff2a2a';
+                ctx.shadowBlur = 20;
+                ctx.fillStyle = '#090205';
+                ctx.strokeStyle = '#ff2a2a';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(shadowEntity.x, shadowEntity.y, rad, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // Occhi anomali luminosi
+                ctx.fillStyle = '#ff2a2a';
+                ctx.fillRect(shadowEntity.x - 7, shadowEntity.y - 4, 4, 4);
+                ctx.fillRect(shadowEntity.x + 3, shadowEntity.y - 4, 4, 4);
+                ctx.restore();
+            }
+
+            // Disegno Laser di Sicurezza
+            for (const l of lasers) {
+                ctx.save();
+                if (l.warnTimer > 0) {
+                    ctx.strokeStyle = 'rgba(255, 42, 42, 0.45)';
+                    ctx.setLineDash([8, 8]);
+                    ctx.lineWidth = 2;
+                } else {
+                    ctx.strokeStyle = '#ff2a2a';
+                    ctx.shadowColor = '#ff2a2a';
+                    ctx.shadowBlur = 15;
+                    ctx.lineWidth = 5;
+                }
+                ctx.beginPath();
+                ctx.moveTo(l.x1, l.y1);
+                ctx.lineTo(l.x2, l.y2);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // Disegno Giocatore: Soggetto D-9341 ("Krillion")
+            drawPlayer();
+
+            // Disegno Particelle
+            for (const p of particles) {
+                ctx.fillStyle = p.color;
+                ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+                ctx.fillRect(p.x, p.y, p.size, p.size);
+            }
+            ctx.globalAlpha = 1;
+
+            // Disegno Testi Fluttuanti
+            ctx.font = 'bold 13px Courier New';
+            ctx.textAlign = 'center';
+            for (const ft of floatingTexts) {
+                ctx.fillStyle = ft.color;
+                ctx.globalAlpha = Math.max(0, ft.life);
+                ctx.fillText(ft.text, ft.x, ft.y);
+            }
+            ctx.globalAlpha = 1;
+
+            // Effetto Glitch Terminale su danno o cambio minaccia
+            if (gameState.glitchTimer > 0) {
+                ctx.fillStyle = 'rgba(255, 42, 42, 0.14)';
+                ctx.fillRect(0, Math.random() * LOGICAL_HEIGHT, LOGICAL_WIDTH, 24);
+            }
+
+            ctx.restore();
+        }
+
+        /**
+         * Disegna il personaggio stilizzato D-9341 in tuta arancione SCP
+         */
+        function drawPlayer() {
+            ctx.save();
+            // Lampeggio invulnerabilità
+            if (player.invulnTimer > 0 && Math.floor(player.invulnTimer * 16) % 2 === 0) {
+                ctx.globalAlpha = 0.4;
+            }
+            // Semitrasparenza occultamento memetico
+            if (player.cloakTimer > 0) {
+                ctx.globalAlpha = 0.35;
+                ctx.shadowColor = '#38bdf8';
+                ctx.shadowBlur = 14;
+            }
+
+            const cx = player.x + player.w / 2;
+            const walkOffset = Math.sin(player.animFrame) * 3;
+
+            // Testa / Casco di contenimento
+            ctx.fillStyle = '#f97316'; // Arancione Classe-D
+            ctx.beginPath();
+            ctx.arc(cx, player.y + 9, 8, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Visiera terminale verde
+            ctx.fillStyle = '#33ff66';
+            const visorX = player.facing === 1 ? cx + 1 : cx - 7;
+            ctx.fillRect(visorX, player.y + 6, 6, 4);
+
+            // Busto tuta Classe-D
+            ctx.fillStyle = '#ea580c';
+            ctx.fillRect(cx - 7, player.y + 18, 14, 14);
+
+            // Scritta "D" sul petto
+            ctx.fillStyle = '#070908';
+            ctx.font = 'bold 9px Courier New';
+            ctx.textAlign = 'center';
+            ctx.fillText('D', cx, player.y + 28);
+
+            // Gambe animate
+            ctx.strokeStyle = '#fb923c';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(cx - 4, player.y + 32);
+            ctx.lineTo(cx - 5 - walkOffset, player.y + player.h);
+            ctx.moveTo(cx + 4, player.y + 32);
+            ctx.lineTo(cx + 5 + walkOffset, player.y + player.h);
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        /**
+         * Loop Principale 60fps
+         */
+        function gameLoop(timestamp) {
+            if (!gameState.lastTime) gameState.lastTime = timestamp;
+            const dt = Math.min(0.05, (timestamp - gameState.lastTime) / 1000);
+            gameState.lastTime = timestamp;
+
+            update(dt);
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        /**
+         * ==========================================================================
+         * EVENTI INPUT TASTIERA, TOUCH E PULSANTI INTERFACCIA
+         * ==========================================================================
+         */
+        window.addEventListener('keydown', (e) => {
+            if (['ArrowLeft', 'KeyA'].includes(e.code)) keys.left = true;
+            if (['ArrowRight', 'KeyD'].includes(e.code)) keys.right = true;
+            if (['ArrowDown', 'KeyS'].includes(e.code)) keys.down = true;
+            if (['ArrowUp', 'KeyW', 'Space'].includes(e.code)) {
+                if (gameState.mode === 'PLAYING') e.preventDefault();
+                if (!keys.up) triggerJump();
+                keys.up = true;
+            }
+            if (e.code === 'Escape' || e.code === 'KeyP') {
+                togglePause();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (['ArrowLeft', 'KeyA'].includes(e.code)) keys.left = false;
+            if (['ArrowRight', 'KeyD'].includes(e.code)) keys.right = false;
+            if (['ArrowDown', 'KeyS'].includes(e.code)) keys.down = false;
+            if (['ArrowUp', 'KeyW', 'Space'].includes(e.code)) keys.up = false;
+        });
+
+        // Associazione pulsanti Touch Mobile
+        function bindTouchButton(id, keyName, isJump = false) {
+            const btn = document.getElementById(id);
+            const press = (e) => {
+                e.preventDefault();
+                btn.classList.add('active');
+                if (isJump) {
+                    triggerJump();
+                } else {
+                    keys[keyName] = true;
+                }
+            };
+            const release = (e) => {
+                e.preventDefault();
+                btn.classList.remove('active');
+                if (!isJump) keys[keyName] = false;
+            };
+            btn.addEventListener('touchstart', press, { passive: false });
+            btn.addEventListener('touchend', release, { passive: false });
+            btn.addEventListener('mousedown', press);
+            btn.addEventListener('mouseup', release);
+            btn.addEventListener('mouseleave', release);
+        }
+
+        bindTouchButton('touch-left', 'left');
+        bindTouchButton('touch-right', 'right');
+        bindTouchButton('touch-down', 'down');
+        bindTouchButton('touch-jump', 'up', true);
+
+        // Gestione Pausa / Dossier
+        function togglePause() {
+            if (gameState.mode === 'PLAYING') {
+                gameState.mode = 'PAUSED';
+                document.getElementById('screen-pause').classList.remove('hidden');
+            } else if (gameState.mode === 'PAUSED') {
+                gameState.mode = 'PLAYING';
+                gameState.lastTime = performance.now();
+                document.getElementById('screen-pause').classList.add('hidden');
+            }
+        }
+
+        document.getElementById('btn-start-game').addEventListener('click', resetGame);
+        document.getElementById('btn-restart').addEventListener('click', resetGame);
+        document.getElementById('btn-restart-pause').addEventListener('click', resetGame);
+        document.getElementById('btn-resume').addEventListener('click', togglePause);
+        document.getElementById('btn-pause').addEventListener('click', togglePause);
+
+        document.getElementById('btn-dossier').addEventListener('click', () => {
+            if (gameState.mode === 'PLAYING') {
+                gameState.mode = 'PAUSED';
+            }
+            document.getElementById('screen-pause').classList.add('hidden');
+            document.getElementById('screen-start').classList.remove('hidden');
+            document.getElementById('btn-start-game').textContent = '► TORNA AL CONTENIMENTO';
+        });
+
+        document.getElementById('btn-mute').addEventListener('click', (e) => {
+            audio.init();
+            const isMuted = audio.toggleMute();
+            e.target.textContent = isMuted ? 'AUDIO: OFF' : 'AUDIO: ON';
+            e.target.style.borderColor = isMuted ? 'var(--keter-red)' : 'var(--phosphor-green)';
+            e.target.style.color = isMuted ? 'var(--keter-red)' : 'var(--phosphor-green)';
+        });
+
+        // Avvio iniziale al caricamento pagina
+        window.onload = function () {
+            resizeCanvas();
+            updateHUD();
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>
+```
